@@ -601,7 +601,9 @@ const TaxChatbot = () => {
 
       default:
         // Caso no manejado, reiniciar conversación
-        addBotMessage('Hubo un error en la conversación. Escribe "reiniciar" para comenzar de nuevo.')
+        addBotMessage(
+          'Hubo un error en la conversación. Escribe "reiniciar" para comenzar de nuevo.'
+        )
         break
     }
   }
@@ -708,7 +710,7 @@ const TaxChatbot = () => {
     try {
       const client = new OpenAI({
         apiKey: apiKey,
-        dangerouslyAllowBrowser: true
+        dangerouslyAllowBrowser: true,
       })
       setOpenAIClient(client)
       return true
@@ -721,7 +723,9 @@ const TaxChatbot = () => {
   // Procesar con LLM
   const processWithLLM = async (userInput) => {
     if (!openAIClient) {
-      addBotMessage('⚠️ Por favor configura tu API Key de OpenAI en Configuración.')
+      addBotMessage(
+        '⚠️ Por favor configura tu API Key de OpenAI en Configuración.'
+      )
       return
     }
 
@@ -780,31 +784,29 @@ Si el usuario proporciona información completa, haz los cálculos y presenta re
 
     const newHistory = [
       ...llmConversationHistory,
-      { role: 'user', content: userInput }
+      { role: 'user', content: userInput },
     ]
 
     try {
       const response = await openAIClient.chat.completions.create({
         model: 'gpt-4o-mini',
-        messages: [
-          { role: 'system', content: systemPrompt },
-          ...newHistory
-        ],
+        messages: [{ role: 'system', content: systemPrompt }, ...newHistory],
         temperature: 0.7,
-        max_tokens: 1000
+        max_tokens: 1000,
       })
 
       const assistantMessage = response.choices[0].message.content
       addBotMessage(assistantMessage)
-      
+
       setLlmConversationHistory([
         ...newHistory,
-        { role: 'assistant', content: assistantMessage }
+        { role: 'assistant', content: assistantMessage },
       ])
-
     } catch (error) {
       console.error('Error con OpenAI:', error)
-      addBotMessage('❌ Error al procesar con OpenAI. Verifica tu API Key o intenta de nuevo.')
+      addBotMessage(
+        '❌ Error al procesar con OpenAI. Verifica tu API Key o intenta de nuevo.'
+      )
     }
   }
 
@@ -817,53 +819,87 @@ Si el usuario proporciona información completa, haz los cálculos y presenta re
 
     const doc = new jsPDF()
     const resultado = lastResult.resultado
-    
+
     // Encabezado
     doc.setFillColor(147, 51, 234) // Purple
     doc.rect(0, 0, 210, 40, 'F')
-    
+
     doc.setTextColor(255, 255, 255)
     doc.setFontSize(24)
     doc.setFont('helvetica', 'bold')
     doc.text('IAtxes', 20, 20)
-    
+
     doc.setFontSize(12)
     doc.setFont('helvetica', 'normal')
     doc.text('Reporte de Cálculo Fiscal SAT', 20, 30)
-    
+
     // Información general
     doc.setTextColor(0, 0, 0)
     doc.setFontSize(10)
-    doc.text(`Fecha: ${new Date(lastResult.fecha).toLocaleDateString('es-MX', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    })}`, 20, 50)
-    
+    doc.text(
+      `Fecha: ${new Date(lastResult.fecha).toLocaleDateString('es-MX', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      })}`,
+      20,
+      50
+    )
+
     if (lastResult.rfc && lastResult.rfc !== 'Sin RFC') {
       doc.text(`RFC: ${lastResult.rfc}`, 20, 56)
     }
-    
+
     // Resumen de resultados
     doc.setFontSize(14)
     doc.setFont('helvetica', 'bold')
     doc.text('RESUMEN DE RESULTADOS', 20, 70)
-    
+
     doc.setFontSize(10)
     doc.setFont('helvetica', 'normal')
-    
+
     const resultData = [
       ['Concepto', 'Monto'],
-      ['Ingresos totales', `$${resultado.totalIngresos.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`],
-      ['Deducciones solicitadas', `$${resultado.totalDeduccionesOriginales.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`],
-      ['Deducciones aceptadas', `$${resultado.totalDeduccionesAceptadas.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`],
-      ['Base gravable', `$${resultado.baseGravable.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`],
-      ['ISR calculado', `$${resultado.isr.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`],
-      ['ISR retenido', `$${resultado.isrRetenido.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`],
+      [
+        'Ingresos totales',
+        `$${resultado.totalIngresos.toLocaleString('es-MX', {
+          minimumFractionDigits: 2,
+        })}`,
+      ],
+      [
+        'Deducciones solicitadas',
+        `$${resultado.totalDeduccionesOriginales.toLocaleString('es-MX', {
+          minimumFractionDigits: 2,
+        })}`,
+      ],
+      [
+        'Deducciones aceptadas',
+        `$${resultado.totalDeduccionesAceptadas.toLocaleString('es-MX', {
+          minimumFractionDigits: 2,
+        })}`,
+      ],
+      [
+        'Base gravable',
+        `$${resultado.baseGravable.toLocaleString('es-MX', {
+          minimumFractionDigits: 2,
+        })}`,
+      ],
+      [
+        'ISR calculado',
+        `$${resultado.isr.toLocaleString('es-MX', {
+          minimumFractionDigits: 2,
+        })}`,
+      ],
+      [
+        'ISR retenido',
+        `$${resultado.isrRetenido.toLocaleString('es-MX', {
+          minimumFractionDigits: 2,
+        })}`,
+      ],
     ]
-    
+
     autoTable(doc, {
       startY: 75,
       head: [resultData[0]],
@@ -871,24 +907,36 @@ Si el usuario proporciona información completa, haz los cálculos y presenta re
       theme: 'grid',
       headStyles: { fillColor: [147, 51, 234], textColor: 255 },
       alternateRowStyles: { fillColor: [245, 243, 255] },
-      margin: { left: 20, right: 20 }
+      margin: { left: 20, right: 20 },
     })
-    
+
     // Resultado final
     let finalY = doc.lastAutoTable.finalY + 10
     doc.setFontSize(12)
     doc.setFont('helvetica', 'bold')
-    
+
     if (resultado.saldo > 0) {
       doc.setTextColor(34, 197, 94) // Green
-      doc.text(`✓ SALDO A FAVOR: $${resultado.saldo.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`, 20, finalY)
+      doc.text(
+        `✓ SALDO A FAVOR: $${resultado.saldo.toLocaleString('es-MX', {
+          minimumFractionDigits: 2,
+        })}`,
+        20,
+        finalY
+      )
       doc.setFontSize(10)
       doc.setFont('helvetica', 'normal')
       doc.setTextColor(0, 0, 0)
       doc.text('El SAT debe devolverte esta cantidad.', 20, finalY + 6)
     } else if (resultado.saldo < 0) {
       doc.setTextColor(239, 68, 68) // Red
-      doc.text(`✗ ISR POR PAGAR: $${Math.abs(resultado.saldo).toLocaleString('es-MX', { minimumFractionDigits: 2 })}`, 20, finalY)
+      doc.text(
+        `✗ ISR POR PAGAR: $${Math.abs(resultado.saldo).toLocaleString('es-MX', {
+          minimumFractionDigits: 2,
+        })}`,
+        20,
+        finalY
+      )
       doc.setFontSize(10)
       doc.setFont('helvetica', 'normal')
       doc.setTextColor(0, 0, 0)
@@ -901,7 +949,7 @@ Si el usuario proporciona información completa, haz los cálculos y presenta re
       doc.setTextColor(0, 0, 0)
       doc.text('Tu ISR retenido coincide con el calculado.', 20, finalY + 6)
     }
-    
+
     // Detalles de deducciones
     if (resultado.detalles && resultado.detalles.length > 0) {
       finalY += 20
@@ -909,14 +957,14 @@ Si el usuario proporciona información completa, haz los cálculos y presenta re
       doc.setFont('helvetica', 'bold')
       doc.setTextColor(0, 0, 0)
       doc.text('DETALLE DE DEDUCCIONES', 20, finalY)
-      
-      const deduccionesData = resultado.detalles.map(det => [
+
+      const deduccionesData = resultado.detalles.map((det) => [
         det.tipo.replace(/_/g, ' '),
         `$${det.montoOriginal.toLocaleString('es-MX')}`,
         `$${det.montoAceptado.toLocaleString('es-MX')}`,
-        det.warnings.length > 0 ? '⚠️ ' + det.warnings.join(', ') : '✓'
+        det.warnings.length > 0 ? '⚠️ ' + det.warnings.join(', ') : '✓',
       ])
-      
+
       autoTable(doc, {
         startY: finalY + 5,
         head: [['Tipo', 'Monto Original', 'Monto Aceptado', 'Observaciones']],
@@ -926,11 +974,11 @@ Si el usuario proporciona información completa, haz los cálculos y presenta re
         alternateRowStyles: { fillColor: [245, 243, 255] },
         margin: { left: 20, right: 20 },
         columnStyles: {
-          3: { cellWidth: 60 }
-        }
+          3: { cellWidth: 60 },
+        },
       })
     }
-    
+
     // Footer
     const pageCount = doc.internal.getNumberOfPages()
     for (let i = 1; i <= pageCount; i++) {
@@ -950,7 +998,7 @@ Si el usuario proporciona información completa, haz los cálculos y presenta re
         { align: 'center' }
       )
     }
-    
+
     // Descargar
     doc.save(`Reporte_ISR_${new Date().getTime()}.pdf`)
     alert('✅ PDF generado exitosamente')
@@ -968,7 +1016,7 @@ Si el usuario proporciona información completa, haz los cálculos y presenta re
         },
         {
           type: 'bot',
-          text: useLLMMode 
+          text: useLLMMode
             ? '✨ Modo LLM activado. Puedes hablar libremente sobre tus ingresos y deducciones.'
             : 'Para comenzar, ¿tienes tu RFC a la mano? Puedes proporcionármelo para un cálculo más preciso, o escribir "omitir" para continuar sin él.',
           timestamp: new Date(),
@@ -985,7 +1033,11 @@ Si el usuario proporciona información completa, haz los cálculos y presenta re
 
     if (inputText.toLowerCase() === 'ayuda') {
       addBotMessage(
-        `🤝 **AYUDA**\n\nPuedo ayudarte con:\n• Calcular tu ISR anual\n• Validar deducciones fiscales\n• Estimar saldo a favor o ISR por pagar\n${useLLMMode ? '\n✨ **Modo LLM activado**: Habla naturalmente sobre tus finanzas' : ''}\n\n**Comandos:**\n• "reiniciar" - Comenzar nueva consulta\n• "ayuda" - Mostrar esta ayuda\n\n**Deducciones soportadas:**\n• Colegiaturas\n• Gastos médicos y hospitalarios\n• Lentes graduados\n• Seguros de gastos médicos\n• Transporte escolar\n• Donativos\n• Intereses hipotecarios\n• Aportaciones voluntarias\n• Gastos funerarios`
+        `🤝 **AYUDA**\n\nPuedo ayudarte con:\n• Calcular tu ISR anual\n• Validar deducciones fiscales\n• Estimar saldo a favor o ISR por pagar\n${
+          useLLMMode
+            ? '\n✨ **Modo LLM activado**: Habla naturalmente sobre tus finanzas'
+            : ''
+        }\n\n**Comandos:**\n• "reiniciar" - Comenzar nueva consulta\n• "ayuda" - Mostrar esta ayuda\n\n**Deducciones soportadas:**\n• Colegiaturas\n• Gastos médicos y hospitalarios\n• Lentes graduados\n• Seguros de gastos médicos\n• Transporte escolar\n• Donativos\n• Intereses hipotecarios\n• Aportaciones voluntarias\n• Gastos funerarios`
       )
       setInputText('')
       return
@@ -1001,7 +1053,7 @@ Si el usuario proporciona información completa, haz los cálculos y presenta re
     } else {
       handleUserInput(inputText)
     }
-    
+
     setInputText('')
   }
 
@@ -1133,9 +1185,12 @@ Generado por IAtxes
               <button
                 onClick={() => {
                   setUseLLMMode(!useLLMMode)
-                  localStorage.setItem('useLLMMode', JSON.stringify(!useLLMMode))
+                  localStorage.setItem(
+                    'useLLMMode',
+                    JSON.stringify(!useLLMMode)
+                  )
                   addBotMessage(
-                    !useLLMMode 
+                    !useLLMMode
                       ? '✨ **Modo LLM activado**. Ahora puedes hablar naturalmente sobre tus finanzas.'
                       : '📋 **Modo tradicional activado**. Seguiremos un flujo guiado paso a paso.'
                   )
@@ -1180,7 +1235,11 @@ Generado por IAtxes
               <button
                 onClick={() => {
                   addBotMessage(
-                    `🤝 **AYUDA**\n\nPuedo ayudarte con:\n• Calcular tu ISR anual\n• Validar deducciones fiscales\n• Estimar saldo a favor o ISR por pagar\n${useLLMMode ? '\n✨ **Modo LLM activado**: Habla naturalmente sobre tus finanzas' : ''}\n\n**Comandos:**\n• "reiniciar" - Comenzar nueva consulta\n• "ayuda" - Mostrar esta ayuda\n\n**Deducciones soportadas:**\n• Colegiaturas\n• Gastos médicos y hospitalarios\n• Lentes graduados\n• Seguros de gastos médicos\n• Transporte escolar\n• Donativos\n• Intereses hipotecarios\n• Aportaciones voluntarias\n• Gastos funerarios`
+                    `🤝 **AYUDA**\n\nPuedo ayudarte con:\n• Calcular tu ISR anual\n• Validar deducciones fiscales\n• Estimar saldo a favor o ISR por pagar\n${
+                      useLLMMode
+                        ? '\n✨ **Modo LLM activado**: Habla naturalmente sobre tus finanzas'
+                        : ''
+                    }\n\n**Comandos:**\n• "reiniciar" - Comenzar nueva consulta\n• "ayuda" - Mostrar esta ayuda\n\n**Deducciones soportadas:**\n• Colegiaturas\n• Gastos médicos y hospitalarios\n• Lentes graduados\n• Seguros de gastos médicos\n• Transporte escolar\n• Donativos\n• Intereses hipotecarios\n• Aportaciones voluntarias\n• Gastos funerarios`
                   )
                 }}
                 className={`p-2 rounded-lg ${
@@ -1202,22 +1261,38 @@ Generado por IAtxes
           {/* Modal de Configuración */}
           {showSettings && (
             <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-              <div className={`${darkMode ? 'bg-gray-800' : 'bg-white'} rounded-2xl shadow-2xl max-w-md w-full p-6`}>
+              <div
+                className={`${
+                  darkMode ? 'bg-gray-800' : 'bg-white'
+                } rounded-2xl shadow-2xl max-w-md w-full p-6`}
+              >
                 <div className="flex items-center justify-between mb-4">
-                  <h2 className={`text-xl font-bold ${darkMode ? 'text-white' : 'text-gray-800'}`}>
+                  <h2
+                    className={`text-xl font-bold ${
+                      darkMode ? 'text-white' : 'text-gray-800'
+                    }`}
+                  >
                     ⚙️ Configuración
                   </h2>
                   <button
                     onClick={() => setShowSettings(false)}
-                    className={`p-2 rounded-lg ${darkMode ? 'hover:bg-gray-700 text-gray-400' : 'hover:bg-gray-100 text-gray-600'}`}
+                    className={`p-2 rounded-lg ${
+                      darkMode
+                        ? 'hover:bg-gray-700 text-gray-400'
+                        : 'hover:bg-gray-100 text-gray-600'
+                    }`}
                   >
                     ✕
                   </button>
                 </div>
-                
+
                 <div className="space-y-4">
                   <div>
-                    <label className={`block text-sm font-medium mb-2 ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
+                    <label
+                      className={`block text-sm font-medium mb-2 ${
+                        darkMode ? 'text-gray-300' : 'text-gray-700'
+                      }`}
+                    >
                       🔑 OpenAI API Key
                     </label>
                     <input
@@ -1226,29 +1301,44 @@ Generado por IAtxes
                       onChange={(e) => setOpenAIKey(e.target.value)}
                       placeholder="sk-..."
                       className={`w-full px-4 py-2 rounded-lg border ${
-                        darkMode 
-                          ? 'bg-gray-700 border-gray-600 text-white placeholder-gray-400' 
+                        darkMode
+                          ? 'bg-gray-700 border-gray-600 text-white placeholder-gray-400'
                           : 'bg-white border-gray-300 text-gray-900'
                       } focus:outline-none focus:ring-2 focus:ring-purple-500`}
                     />
-                    <p className={`text-xs mt-1 ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
+                    <p
+                      className={`text-xs mt-1 ${
+                        darkMode ? 'text-gray-400' : 'text-gray-600'
+                      }`}
+                    >
                       Tu API key se guarda localmente en tu navegador
                     </p>
                   </div>
-                  
+
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className={`font-medium ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
+                      <p
+                        className={`font-medium ${
+                          darkMode ? 'text-gray-300' : 'text-gray-700'
+                        }`}
+                      >
                         ✨ Modo LLM
                       </p>
-                      <p className={`text-xs ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
+                      <p
+                        className={`text-xs ${
+                          darkMode ? 'text-gray-400' : 'text-gray-600'
+                        }`}
+                      >
                         Conversación más natural con IA
                       </p>
                     </div>
                     <button
                       onClick={() => {
                         setUseLLMMode(!useLLMMode)
-                        localStorage.setItem('useLLMMode', JSON.stringify(!useLLMMode))
+                        localStorage.setItem(
+                          'useLLMMode',
+                          JSON.stringify(!useLLMMode)
+                        )
                       }}
                       className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
                         useLLMMode ? 'bg-purple-600' : 'bg-gray-300'
@@ -1261,7 +1351,7 @@ Generado por IAtxes
                       />
                     </button>
                   </div>
-                  
+
                   <div className="pt-4 border-t border-gray-200 dark:border-gray-700">
                     <button
                       onClick={() => {
@@ -1271,7 +1361,9 @@ Generado por IAtxes
                             alert('✅ API Key guardada correctamente')
                             setShowSettings(false)
                           } else {
-                            alert('❌ Error al configurar OpenAI. Verifica tu API Key.')
+                            alert(
+                              '❌ Error al configurar OpenAI. Verifica tu API Key.'
+                            )
                           }
                         } else {
                           alert('⚠️ Por favor ingresa una API Key válida')
@@ -1281,12 +1373,14 @@ Generado por IAtxes
                     >
                       Guardar Configuración
                     </button>
-                    
+
                     <a
                       href="https://platform.openai.com/api-keys"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className={`block text-center text-sm mt-2 ${darkMode ? 'text-purple-400' : 'text-purple-600'} hover:underline`}
+                      className={`block text-center text-sm mt-2 ${
+                        darkMode ? 'text-purple-400' : 'text-purple-600'
+                      } hover:underline`}
                     >
                       Obtener API Key de OpenAI →
                     </a>
@@ -1295,7 +1389,7 @@ Generado por IAtxes
               </div>
             </div>
           )}
-          
+
           {showHistory && calculationHistory.length > 0 && (
             <div
               className={`mb-4 p-4 rounded-lg ${

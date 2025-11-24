@@ -7,6 +7,7 @@
 El modo tradicional te guía paso a paso en un flujo estructurado:
 
 **Ejemplo de conversación:**
+
 ```
 Bot: ¿Tienes tu RFC a la mano?
 Tú: XAXX010101000
@@ -46,20 +47,22 @@ Tú: no
 El modo LLM permite una conversación más natural y flexible:
 
 **Configuración inicial:**
+
 1. Click en ⚙️ Configuración
 2. Pega tu API Key de OpenAI
 3. Activa "Modo LLM"
 4. Guarda
 
 **Ejemplo de conversación natural:**
+
 ```
 Tú: Hola, necesito calcular mis impuestos
 
-Bot: ¡Hola! Claro que sí, te ayudo con gusto. Para calcular tus impuestos 
+Bot: ¡Hola! Claro que sí, te ayudo con gusto. Para calcular tus impuestos
 necesito saber algunos datos. ¿Cuánto fue tu ingreso anual total del año pasado?
 
-Tú: Gané 500 mil pesos el año pasado. Me retuvieron 45 mil de ISR. 
-Pagué 15 mil en colegiaturas de primaria con factura y 20 mil en gastos 
+Tú: Gané 500 mil pesos el año pasado. Me retuvieron 45 mil de ISR.
+Pagué 15 mil en colegiaturas de primaria con factura y 20 mil en gastos
 médicos también con factura. Todo lo pagué con tarjeta.
 
 Bot: Perfecto, déjame hacer los cálculos con la información que me proporcionaste:
@@ -94,6 +97,7 @@ Una vez que tengas tus resultados:
    - Pie de página con disclaimer
 
 **El PDF incluye:**
+
 - ✅ Formato profesional listo para imprimir
 - 📊 Tablas con todos los cálculos
 - ⚠️ Advertencias sobre deducciones no aceptadas
@@ -145,6 +149,7 @@ Puedes escribir estos comandos en cualquier momento:
 ## 💡 Tips y Mejores Prácticas
 
 ### ✅ Mejores prácticas:
+
 - Siempre proporciona tu RFC para mayor precisión
 - Asegúrate de tener todos tus CFDIs a la mano
 - Verifica que ningún pago haya sido en efectivo
@@ -152,6 +157,7 @@ Puedes escribir estos comandos en cualquier momento:
 - Consulta con un contador antes de presentar
 
 ### ⚠️ Limitaciones importantes:
+
 - Los pagos en efectivo NO son deducibles
 - Todas las deducciones DEBEN tener CFDI
 - Las colegiaturas tienen topes por nivel educativo
@@ -161,12 +167,14 @@ Puedes escribir estos comandos en cualquier momento:
 ### 🎯 Deducciones más comunes:
 
 **Colegiaturas:**
+
 - Preescolar: hasta $14,200
 - Primaria: hasta $12,900
 - Secundaria: hasta $19,900
 - Bachillerato: hasta $24,500
 
 **Gastos médicos:**
+
 - Honorarios médicos
 - Medicinas con receta
 - Análisis clínicos
@@ -176,6 +184,7 @@ Puedes escribir estos comandos en cualquier momento:
 - Primas de seguros de gastos médicos
 
 **Otros:**
+
 - Intereses hipotecarios (casa habitación)
 - Aportaciones voluntarias para el retiro
 - Donativos a instituciones autorizadas
@@ -185,11 +194,13 @@ Puedes escribir estos comandos en cualquier momento:
 ## 🔐 Seguridad y Privacidad
 
 ### Datos locales:
+
 - Tu RFC y cálculos se guardan SOLO en tu navegador
 - Nada se envía a servidores externos
 - Puedes borrar el historial limpiando el LocalStorage
 
 ### Modo LLM:
+
 - Tu API Key se guarda en tu navegador
 - Solo se envían conversaciones a OpenAI
 - No se comparte información personal con terceros
@@ -198,6 +209,7 @@ Puedes escribir estos comandos en cualquier momento:
 ## 📞 Soporte
 
 Si encuentras algún problema o tienes sugerencias:
+
 - Revisa la documentación en el README.md
 - Usa el comando `ayuda` dentro de la aplicación
 - Consulta con un contador certificado para validar resultados

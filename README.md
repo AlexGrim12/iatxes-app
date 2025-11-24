@@ -5,12 +5,14 @@ Aplicación web interactiva para calcular deducciones fiscales del SAT en Méxic
 ## 🚀 Nuevas Funcionalidades
 
 ### ✨ Modo LLM con OpenAI
+
 - **Conversación natural**: Habla libremente sobre tus ingresos y deducciones
 - **Inteligencia artificial**: Usa GPT-4o-mini para entender tu situación fiscal
 - **Cálculos precisos**: La IA conoce todas las reglas del SAT
 - **Configuración sencilla**: Solo necesitas tu API Key de OpenAI
 
 ### 📄 Generación de PDF
+
 - **Reportes profesionales**: Descarga tus resultados en PDF
 - **Diseño elegante**: Documentos bien formateados y fáciles de leer
 - **Detalles completos**: Incluye todas las deducciones y cálculos
@@ -63,10 +65,12 @@ npm run build
 ## ⚙️ Configuración del Modo LLM
 
 1. **Obtén tu API Key de OpenAI**:
+
    - Ve a [https://platform.openai.com/api-keys](https://platform.openai.com/api-keys)
    - Crea una nueva API key
 
 2. **Configura en la aplicación**:
+
    - Haz clic en el ícono de ⚙️ Configuración
    - Pega tu API Key
    - Activa el "Modo LLM"
@@ -79,6 +83,7 @@ npm run build
 ## 📖 Cómo usar
 
 ### Modo Tradicional (Guiado)
+
 1. **Proporciona tu RFC** (opcional pero recomendado)
 2. **Ingresa tus ingresos anuales totales**
 3. **Indica el ISR retenido durante el año**
@@ -91,6 +96,7 @@ npm run build
 6. **Descarga PDF o copia** el resultado
 
 ### Modo LLM (Conversacional)
+
 1. **Activa el Modo LLM** ✨
 2. **Habla naturalmente**: "Gané $500,000 el año pasado y gasté $30,000 en colegiaturas"
 3. **La IA te guía**: Te hace preguntas adicionales si necesita más información
