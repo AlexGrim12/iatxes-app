@@ -1,23 +1,109 @@
-# Getting Started with Create React App
+# IAtxes - Asistente Inteligente de Deducciones Fiscales SAT
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+Aplicación web interactiva para calcular deducciones fiscales del SAT en México. Permite calcular el ISR anual, validar deducciones y determinar saldo a favor o impuestos por pagar.
 
-## Available Scripts
+## 🎯 Características
 
-In the project directory, you can run:
+- ✅ **Validación de RFC mexicano** - Verifica la estructura del RFC
+- 💰 **Cálculo preciso de ISR** - Basado en tablas oficiales del SAT 2024
+- 📊 **Múltiples tipos de deducciones**:
+  - Colegiaturas (con límites por nivel educativo)
+  - Gastos médicos y hospitalarios
+  - Lentes graduados
+  - Seguros de gastos médicos
+  - Transporte escolar
+  - Donativos (límite 7% de ingresos)
+  - Intereses hipotecarios
+  - Aportaciones voluntarias para retiro
+  - Gastos funerarios
+- 📋 **Historial de cálculos** - Guarda tus últimas 10 consultas
+- 📄 **Exportación de resultados** - Copia al portapapeles para compartir
+- 🌙 **Modo oscuro** - Mejor experiencia visual
+- 📱 **Diseño responsive** - Optimizado para móviles y tablets
+- ⚠️ **Validaciones inteligentes** - Detecta pagos en efectivo y falta de CFDI
+
+## 🚀 Inicio Rápido
+
+### Instalación
+
+```bash
+npm install
+```
+
+### Ejecutar en desarrollo
+
+```bash
+npm start
+```
+
+La aplicación se abrirá en [http://localhost:3000](http://localhost:3000)
+
+### Compilar para producción
+
+```bash
+npm run build
+```
+
+## 📖 Cómo usar
+
+1. **Proporciona tu RFC** (opcional pero recomendado)
+2. **Ingresa tus ingresos anuales totales**
+3. **Indica el ISR retenido durante el año**
+4. **Agrega tus deducciones una por una**
+   - Especifica el tipo de deducción
+   - Proporciona el monto
+   - Indica si tienes CFDI
+   - Confirma el método de pago
+5. **Obtén tus resultados** con desglose completo
+6. **Copia o guarda** el resultado para tu declaración
+
+## 💡 Comandos disponibles
+
+- `reiniciar` - Comenzar una nueva consulta
+- `ayuda` - Mostrar información de ayuda
+- `omitir` - Saltar la captura del RFC
+
+## 🧮 Características técnicas
+
+- **React 19.2.0** con Hooks modernos
+- **Tailwind CSS 4.1** para estilos
+- **Lucide React** para iconos
+- **LocalStorage** para persistencia de datos
+- **Validaciones en tiempo real**
+- **Cálculos basados en legislación fiscal mexicana vigente**
+
+## 📊 Límites y Topes (2024)
+
+- **UMA Anual**: $41,273.52
+- **Tope de deducciones personales**: 5 UMAs o 15% de ingresos (lo que sea menor)
+- **Colegiaturas**: Topes específicos por nivel educativo
+- **Donativos**: Máximo 7% de ingresos totales
+- **Gastos funerarios**: Hasta 1 UMA ($31,700)
+- **Transporte escolar**: Hasta $14,200 anuales
+
+## ⚠️ Advertencias importantes
+
+- Los pagos en **efectivo NO son deducibles**
+- Todas las deducciones deben contar con **CFDI (factura electrónica)**
+- Los resultados son **estimados** y deben verificarse con un contador
+- Esta aplicación es una **herramienta de apoyo**, no sustituye asesoría profesional
+
+## 🛠️ Tecnologías utilizadas
+
+- React
+- Tailwind CSS
+- Lucide React Icons
+- Create React App
+
+## 📝 Scripts disponibles
 
 ### `npm start`
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
-
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+Ejecuta la app en modo desarrollo en [http://localhost:3000](http://localhost:3000)
 
 ### `npm test`
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+Lanza el test runner en modo interactivo
 
 ### `npm run build`
 
