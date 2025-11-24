@@ -2,10 +2,26 @@
 
 Aplicación web interactiva para calcular deducciones fiscales del SAT en México. Permite calcular el ISR anual, validar deducciones y determinar saldo a favor o impuestos por pagar.
 
+## 🚀 Nuevas Funcionalidades
+
+### ✨ Modo LLM con OpenAI
+- **Conversación natural**: Habla libremente sobre tus ingresos y deducciones
+- **Inteligencia artificial**: Usa GPT-4o-mini para entender tu situación fiscal
+- **Cálculos precisos**: La IA conoce todas las reglas del SAT
+- **Configuración sencilla**: Solo necesitas tu API Key de OpenAI
+
+### 📄 Generación de PDF
+- **Reportes profesionales**: Descarga tus resultados en PDF
+- **Diseño elegante**: Documentos bien formateados y fáciles de leer
+- **Detalles completos**: Incluye todas las deducciones y cálculos
+- **Listo para imprimir**: Formato oficial para tu declaración
+
 ## 🎯 Características
 
 - ✅ **Validación de RFC mexicano** - Verifica la estructura del RFC
 - 💰 **Cálculo preciso de ISR** - Basado en tablas oficiales del SAT 2024
+- ✨ **Modo LLM (Nuevo)** - Conversación natural con IA
+- 📄 **Exportación a PDF (Nuevo)** - Genera reportes profesionales
 - 📊 **Múltiples tipos de deducciones**:
   - Colegiaturas (con límites por nivel educativo)
   - Gastos médicos y hospitalarios
@@ -17,7 +33,7 @@ Aplicación web interactiva para calcular deducciones fiscales del SAT en Méxic
   - Aportaciones voluntarias para retiro
   - Gastos funerarios
 - 📋 **Historial de cálculos** - Guarda tus últimas 10 consultas
-- 📄 **Exportación de resultados** - Copia al portapapeles para compartir
+- 📄 **Exportación de resultados** - Copia al portapapeles o genera PDF
 - 🌙 **Modo oscuro** - Mejor experiencia visual
 - 📱 **Diseño responsive** - Optimizado para móviles y tablets
 - ⚠️ **Validaciones inteligentes** - Detecta pagos en efectivo y falta de CFDI
@@ -44,8 +60,25 @@ La aplicación se abrirá en [http://localhost:3000](http://localhost:3000)
 npm run build
 ```
 
+## ⚙️ Configuración del Modo LLM
+
+1. **Obtén tu API Key de OpenAI**:
+   - Ve a [https://platform.openai.com/api-keys](https://platform.openai.com/api-keys)
+   - Crea una nueva API key
+
+2. **Configura en la aplicación**:
+   - Haz clic en el ícono de ⚙️ Configuración
+   - Pega tu API Key
+   - Activa el "Modo LLM"
+   - Guarda la configuración
+
+3. **¡Listo!** Ahora puedes hablar naturalmente sobre tus finanzas
+
+**Nota**: Tu API Key se guarda solo en tu navegador, nunca se envía a ningún servidor excepto a OpenAI.
+
 ## 📖 Cómo usar
 
+### Modo Tradicional (Guiado)
 1. **Proporciona tu RFC** (opcional pero recomendado)
 2. **Ingresa tus ingresos anuales totales**
 3. **Indica el ISR retenido durante el año**
@@ -55,7 +88,14 @@ npm run build
    - Indica si tienes CFDI
    - Confirma el método de pago
 5. **Obtén tus resultados** con desglose completo
-6. **Copia o guarda** el resultado para tu declaración
+6. **Descarga PDF o copia** el resultado
+
+### Modo LLM (Conversacional)
+1. **Activa el Modo LLM** ✨
+2. **Habla naturalmente**: "Gané $500,000 el año pasado y gasté $30,000 en colegiaturas"
+3. **La IA te guía**: Te hace preguntas adicionales si necesita más información
+4. **Obtén resultados**: Cálculos precisos basados en tu conversación
+5. **Genera PDF**: Descarga tu reporte profesional
 
 ## 💡 Comandos disponibles
 
@@ -67,6 +107,8 @@ npm run build
 
 - **React 19.2.0** con Hooks modernos
 - **Tailwind CSS 4.1** para estilos
+- **OpenAI API** para modo LLM conversacional
+- **jsPDF + jsPDF-AutoTable** para generación de PDFs
 - **Lucide React** para iconos
 - **LocalStorage** para persistencia de datos
 - **Validaciones en tiempo real**

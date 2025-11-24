@@ -4,7 +4,6 @@ import {
   Bot,
   User,
   AlertCircle,
-  CheckCircle,
   FileText,
   Download,
   Copy,
@@ -12,7 +11,12 @@ import {
   Moon,
   Sun,
   HelpCircle,
+  Sparkles,
+  Settings,
 } from 'lucide-react'
+import { jsPDF } from 'jspdf'
+import autoTable from 'jspdf-autotable'
+import OpenAI from 'openai'
 
 const TaxChatbot = () => {
   const [messages, setMessages] = useState([
@@ -42,17 +46,31 @@ const TaxChatbot = () => {
   const [showHistory, setShowHistory] = useState(false)
   const [calculationHistory, setCalculationHistory] = useState([])
   const [lastResult, setLastResult] = useState(null)
+  const [useLLMMode, setUseLLMMode] = useState(false)
+  const [showSettings, setShowSettings] = useState(false)
+  const [openAIKey, setOpenAIKey] = useState('')
+  const [openAIClient, setOpenAIClient] = useState(null)
+  const [llmConversationHistory, setLlmConversationHistory] = useState([])
   const messagesEndRef = useRef(null)
 
   // Cargar historial y preferencias del localStorage
   useEffect(() => {
     const savedHistory = localStorage.getItem('taxCalculationHistory')
     const savedDarkMode = localStorage.getItem('darkMode')
+    const savedAPIKey = localStorage.getItem('openaiAPIKey')
+    const savedLLMMode = localStorage.getItem('useLLMMode')
     if (savedHistory) {
       setCalculationHistory(JSON.parse(savedHistory))
     }
     if (savedDarkMode) {
       setDarkMode(JSON.parse(savedDarkMode))
+    }
+    if (savedAPIKey) {
+      setOpenAIKey(savedAPIKey)
+      initializeOpenAI(savedAPIKey)
+    }
+    if (savedLLMMode) {
+      setUseLLMMode(JSON.parse(savedLLMMode))
     }
   }, [])
 
@@ -580,6 +598,11 @@ const TaxChatbot = () => {
           mostrarResultados(data)
         }
         break
+
+      default:
+        // Caso no manejado, reiniciar conversación
+        addBotMessage('Hubo un error en la conversación. Escribe "reiniciar" para comenzar de nuevo.')
+        break
     }
   }
 
@@ -680,6 +703,259 @@ const TaxChatbot = () => {
     })
   }
 
+  // Inicializar cliente OpenAI
+  const initializeOpenAI = (apiKey) => {
+    try {
+      const client = new OpenAI({
+        apiKey: apiKey,
+        dangerouslyAllowBrowser: true
+      })
+      setOpenAIClient(client)
+      return true
+    } catch (error) {
+      console.error('Error inicializando OpenAI:', error)
+      return false
+    }
+  }
+
+  // Procesar con LLM
+  const processWithLLM = async (userInput) => {
+    if (!openAIClient) {
+      addBotMessage('⚠️ Por favor configura tu API Key de OpenAI en Configuración.')
+      return
+    }
+
+    const systemPrompt = `Eres un asistente experto en deducciones fiscales del SAT de México. 
+
+Tu objetivo es ayudar al usuario a calcular su ISR anual y deducciones personales.
+
+INFORMACIÓN FISCAL IMPORTANTE:
+- UMA Anual 2024: $41,273.52
+- Tope máximo de deducciones personales: 5 UMAs ($206,367.60) O 15% de ingresos (el menor)
+- Topes de colegiaturas por nivel:
+  * Preescolar: $14,200
+  * Primaria: $12,900
+  * Secundaria: $19,900
+  * Bachillerato: $24,500
+  * Profesional técnico: $17,100
+- Donativos: Máximo 7% de ingresos totales
+- Transporte escolar: Máximo $14,200 anuales
+- Gastos funerarios: Máximo $31,700
+- REQUISITOS: Todas las deducciones DEBEN tener CFDI y NO pagarse en efectivo
+
+TABLA DE ISR 2024:
+1. $0.01 - $8,952.49: 1.92%
+2. $8,952.50 - $75,984.55: Cuota fija $171.88 + 6.40% sobre excedente
+3. $75,984.56 - $133,536.07: Cuota fija $4,461.94 + 10.88% sobre excedente
+4. $133,536.08 - $155,229.80: Cuota fija $10,723.55 + 16% sobre excedente
+5. $155,229.81 - $185,852.57: Cuota fija $14,194.54 + 17.92% sobre excedente
+6. $185,852.58 - $374,837.88: Cuota fija $19,682.13 + 21.36% sobre excedente
+7. $374,837.89 - $590,795.99: Cuota fija $60,049.40 + 23.52% sobre excedente
+8. $590,796.00 - $1,127,926.84: Cuota fija $110,842.74 + 30% sobre excedente
+9. $1,127,926.85 - $1,503,902.46: Cuota fija $271,981.99 + 32% sobre excedente
+10. $1,503,902.47 - $4,511,707.37: Cuota fija $392,294.17 + 34% sobre excedente
+11. $4,511,707.38 en adelante: Cuota fija $1,414,947.85 + 35% sobre excedente
+
+PROCESO:
+1. Solicita RFC (opcional)
+2. Pregunta por ingresos anuales totales
+3. Pregunta ISR retenido durante el año
+4. Ofrece agregar deducciones
+5. Para cada deducción: tipo, monto, si tiene CFDI, si se pagó en efectivo
+6. Calcula resultados y explica
+
+Tipos de deducciones soportadas:
+- Colegiaturas
+- Gastos médicos
+- Lentes graduados
+- Seguros de gastos médicos
+- Transporte escolar
+- Donativos
+- Intereses hipotecarios
+- Aportaciones voluntarias para retiro
+- Gastos funerarios
+
+Responde en español de manera amigable y profesional. Usa emojis para hacer la conversación más agradable.
+Si el usuario proporciona información completa, haz los cálculos y presenta resultados detallados.`
+
+    const newHistory = [
+      ...llmConversationHistory,
+      { role: 'user', content: userInput }
+    ]
+
+    try {
+      const response = await openAIClient.chat.completions.create({
+        model: 'gpt-4o-mini',
+        messages: [
+          { role: 'system', content: systemPrompt },
+          ...newHistory
+        ],
+        temperature: 0.7,
+        max_tokens: 1000
+      })
+
+      const assistantMessage = response.choices[0].message.content
+      addBotMessage(assistantMessage)
+      
+      setLlmConversationHistory([
+        ...newHistory,
+        { role: 'assistant', content: assistantMessage }
+      ])
+
+    } catch (error) {
+      console.error('Error con OpenAI:', error)
+      addBotMessage('❌ Error al procesar con OpenAI. Verifica tu API Key o intenta de nuevo.')
+    }
+  }
+
+  // Generar PDF
+  const generatePDF = () => {
+    if (!lastResult) {
+      alert('No hay resultados para generar PDF')
+      return
+    }
+
+    const doc = new jsPDF()
+    const resultado = lastResult.resultado
+    
+    // Encabezado
+    doc.setFillColor(147, 51, 234) // Purple
+    doc.rect(0, 0, 210, 40, 'F')
+    
+    doc.setTextColor(255, 255, 255)
+    doc.setFontSize(24)
+    doc.setFont('helvetica', 'bold')
+    doc.text('IAtxes', 20, 20)
+    
+    doc.setFontSize(12)
+    doc.setFont('helvetica', 'normal')
+    doc.text('Reporte de Cálculo Fiscal SAT', 20, 30)
+    
+    // Información general
+    doc.setTextColor(0, 0, 0)
+    doc.setFontSize(10)
+    doc.text(`Fecha: ${new Date(lastResult.fecha).toLocaleDateString('es-MX', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    })}`, 20, 50)
+    
+    if (lastResult.rfc && lastResult.rfc !== 'Sin RFC') {
+      doc.text(`RFC: ${lastResult.rfc}`, 20, 56)
+    }
+    
+    // Resumen de resultados
+    doc.setFontSize(14)
+    doc.setFont('helvetica', 'bold')
+    doc.text('RESUMEN DE RESULTADOS', 20, 70)
+    
+    doc.setFontSize(10)
+    doc.setFont('helvetica', 'normal')
+    
+    const resultData = [
+      ['Concepto', 'Monto'],
+      ['Ingresos totales', `$${resultado.totalIngresos.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`],
+      ['Deducciones solicitadas', `$${resultado.totalDeduccionesOriginales.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`],
+      ['Deducciones aceptadas', `$${resultado.totalDeduccionesAceptadas.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`],
+      ['Base gravable', `$${resultado.baseGravable.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`],
+      ['ISR calculado', `$${resultado.isr.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`],
+      ['ISR retenido', `$${resultado.isrRetenido.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`],
+    ]
+    
+    autoTable(doc, {
+      startY: 75,
+      head: [resultData[0]],
+      body: resultData.slice(1),
+      theme: 'grid',
+      headStyles: { fillColor: [147, 51, 234], textColor: 255 },
+      alternateRowStyles: { fillColor: [245, 243, 255] },
+      margin: { left: 20, right: 20 }
+    })
+    
+    // Resultado final
+    let finalY = doc.lastAutoTable.finalY + 10
+    doc.setFontSize(12)
+    doc.setFont('helvetica', 'bold')
+    
+    if (resultado.saldo > 0) {
+      doc.setTextColor(34, 197, 94) // Green
+      doc.text(`✓ SALDO A FAVOR: $${resultado.saldo.toLocaleString('es-MX', { minimumFractionDigits: 2 })}`, 20, finalY)
+      doc.setFontSize(10)
+      doc.setFont('helvetica', 'normal')
+      doc.setTextColor(0, 0, 0)
+      doc.text('El SAT debe devolverte esta cantidad.', 20, finalY + 6)
+    } else if (resultado.saldo < 0) {
+      doc.setTextColor(239, 68, 68) // Red
+      doc.text(`✗ ISR POR PAGAR: $${Math.abs(resultado.saldo).toLocaleString('es-MX', { minimumFractionDigits: 2 })}`, 20, finalY)
+      doc.setFontSize(10)
+      doc.setFont('helvetica', 'normal')
+      doc.setTextColor(0, 0, 0)
+      doc.text('Debes pagar esta cantidad al SAT.', 20, finalY + 6)
+    } else {
+      doc.setTextColor(59, 130, 246) // Blue
+      doc.text('✓ SIN SALDO', 20, finalY)
+      doc.setFontSize(10)
+      doc.setFont('helvetica', 'normal')
+      doc.setTextColor(0, 0, 0)
+      doc.text('Tu ISR retenido coincide con el calculado.', 20, finalY + 6)
+    }
+    
+    // Detalles de deducciones
+    if (resultado.detalles && resultado.detalles.length > 0) {
+      finalY += 20
+      doc.setFontSize(12)
+      doc.setFont('helvetica', 'bold')
+      doc.setTextColor(0, 0, 0)
+      doc.text('DETALLE DE DEDUCCIONES', 20, finalY)
+      
+      const deduccionesData = resultado.detalles.map(det => [
+        det.tipo.replace(/_/g, ' '),
+        `$${det.montoOriginal.toLocaleString('es-MX')}`,
+        `$${det.montoAceptado.toLocaleString('es-MX')}`,
+        det.warnings.length > 0 ? '⚠️ ' + det.warnings.join(', ') : '✓'
+      ])
+      
+      autoTable(doc, {
+        startY: finalY + 5,
+        head: [['Tipo', 'Monto Original', 'Monto Aceptado', 'Observaciones']],
+        body: deduccionesData,
+        theme: 'grid',
+        headStyles: { fillColor: [147, 51, 234], textColor: 255 },
+        alternateRowStyles: { fillColor: [245, 243, 255] },
+        margin: { left: 20, right: 20 },
+        columnStyles: {
+          3: { cellWidth: 60 }
+        }
+      })
+    }
+    
+    // Footer
+    const pageCount = doc.internal.getNumberOfPages()
+    for (let i = 1; i <= pageCount; i++) {
+      doc.setPage(i)
+      doc.setFontSize(8)
+      doc.setTextColor(128, 128, 128)
+      doc.text(
+        `Generado por IAtxes - Página ${i} de ${pageCount}`,
+        doc.internal.pageSize.getWidth() / 2,
+        doc.internal.pageSize.getHeight() - 10,
+        { align: 'center' }
+      )
+      doc.text(
+        'Este documento es solo una estimación. Consulta con un contador profesional.',
+        doc.internal.pageSize.getWidth() / 2,
+        doc.internal.pageSize.getHeight() - 6,
+        { align: 'center' }
+      )
+    }
+    
+    // Descargar
+    doc.save(`Reporte_ISR_${new Date().getTime()}.pdf`)
+    alert('✅ PDF generado exitosamente')
+  }
+
   const handleSubmit = () => {
     if (!inputText.trim() || isProcessing) return
 
@@ -692,7 +968,9 @@ const TaxChatbot = () => {
         },
         {
           type: 'bot',
-          text: 'Para comenzar, ¿tienes tu RFC a la mano? Puedes proporcionármelo para un cálculo más preciso, o escribir "omitir" para continuar sin él.',
+          text: useLLMMode 
+            ? '✨ Modo LLM activado. Puedes hablar libremente sobre tus ingresos y deducciones.'
+            : 'Para comenzar, ¿tienes tu RFC a la mano? Puedes proporcionármelo para un cálculo más preciso, o escribir "omitir" para continuar sin él.',
           timestamp: new Date(),
         },
       ])
@@ -700,19 +978,30 @@ const TaxChatbot = () => {
         step: 'rfc',
         data: { ingresos: [], deducciones: [], rfc: '', isrRetenido: 0 },
       })
+      setLlmConversationHistory([])
       setInputText('')
       return
     }
 
     if (inputText.toLowerCase() === 'ayuda') {
       addBotMessage(
-        '🤝 **AYUDA**\n\nPuedo ayudarte con:\n• Calcular tu ISR anual\n• Validar deducciones fiscales\n• Estimar saldo a favor o ISR por pagar\n\n**Comandos:**\n• "reiniciar" - Comenzar nueva consulta\n• "ayuda" - Mostrar esta ayuda\n\n**Deducciones soportadas:**\n• Colegiaturas\n• Gastos médicos y hospitalarios\n• Lentes graduados\n• Seguros de gastos médicos\n• Transporte escolar\n• Donativos\n• Intereses hipotecarios\n• Aportaciones voluntarias\n• Gastos funerarios'
+        `🤝 **AYUDA**\n\nPuedo ayudarte con:\n• Calcular tu ISR anual\n• Validar deducciones fiscales\n• Estimar saldo a favor o ISR por pagar\n${useLLMMode ? '\n✨ **Modo LLM activado**: Habla naturalmente sobre tus finanzas' : ''}\n\n**Comandos:**\n• "reiniciar" - Comenzar nueva consulta\n• "ayuda" - Mostrar esta ayuda\n\n**Deducciones soportadas:**\n• Colegiaturas\n• Gastos médicos y hospitalarios\n• Lentes graduados\n• Seguros de gastos médicos\n• Transporte escolar\n• Donativos\n• Intereses hipotecarios\n• Aportaciones voluntarias\n• Gastos funerarios`
       )
       setInputText('')
       return
     }
 
-    handleUserInput(inputText)
+    // Usar LLM o procesamiento tradicional
+    if (useLLMMode) {
+      addUserMessage(inputText)
+      setIsProcessing(true)
+      processWithLLM(inputText).finally(() => {
+        setIsProcessing(false)
+      })
+    } else {
+      handleUserInput(inputText)
+    }
+    
     setInputText('')
   }
 
@@ -803,17 +1092,30 @@ Generado por IAtxes
             </div>
             <div className="flex items-center gap-2">
               {lastResult && (
-                <button
-                  onClick={copyToClipboard}
-                  className={`p-2 rounded-lg ${
-                    darkMode
-                      ? 'hover:bg-gray-700 text-gray-300'
-                      : 'hover:bg-gray-100 text-gray-600'
-                  } transition-colors`}
-                  title="Copiar resultados"
-                >
-                  <Copy className="w-5 h-5" />
-                </button>
+                <>
+                  <button
+                    onClick={generatePDF}
+                    className={`p-2 rounded-lg ${
+                      darkMode
+                        ? 'hover:bg-gray-700 text-gray-300'
+                        : 'hover:bg-gray-100 text-gray-600'
+                    } transition-colors`}
+                    title="Descargar PDF"
+                  >
+                    <Download className="w-5 h-5" />
+                  </button>
+                  <button
+                    onClick={copyToClipboard}
+                    className={`p-2 rounded-lg ${
+                      darkMode
+                        ? 'hover:bg-gray-700 text-gray-300'
+                        : 'hover:bg-gray-100 text-gray-600'
+                    } transition-colors`}
+                    title="Copiar resultados"
+                  >
+                    <Copy className="w-5 h-5" />
+                  </button>
+                </>
               )}
               {calculationHistory.length > 0 && (
                 <button
@@ -828,6 +1130,38 @@ Generado por IAtxes
                   <History className="w-5 h-5" />
                 </button>
               )}
+              <button
+                onClick={() => {
+                  setUseLLMMode(!useLLMMode)
+                  localStorage.setItem('useLLMMode', JSON.stringify(!useLLMMode))
+                  addBotMessage(
+                    !useLLMMode 
+                      ? '✨ **Modo LLM activado**. Ahora puedes hablar naturalmente sobre tus finanzas.'
+                      : '📋 **Modo tradicional activado**. Seguiremos un flujo guiado paso a paso.'
+                  )
+                }}
+                className={`p-2 rounded-lg ${
+                  useLLMMode
+                    ? 'bg-purple-600 text-white'
+                    : darkMode
+                    ? 'hover:bg-gray-700 text-gray-300'
+                    : 'hover:bg-gray-100 text-gray-600'
+                } transition-colors`}
+                title={useLLMMode ? 'Modo LLM activado' : 'Activar modo LLM'}
+              >
+                <Sparkles className="w-5 h-5" />
+              </button>
+              <button
+                onClick={() => setShowSettings(!showSettings)}
+                className={`p-2 rounded-lg ${
+                  darkMode
+                    ? 'hover:bg-gray-700 text-gray-300'
+                    : 'hover:bg-gray-100 text-gray-600'
+                } transition-colors`}
+                title="Configuración"
+              >
+                <Settings className="w-5 h-5" />
+              </button>
               <button
                 onClick={toggleDarkMode}
                 className={`p-2 rounded-lg ${
@@ -846,7 +1180,7 @@ Generado por IAtxes
               <button
                 onClick={() => {
                   addBotMessage(
-                    '🤝 **AYUDA**\n\nPuedo ayudarte con:\n• Calcular tu ISR anual\n• Validar deducciones fiscales\n• Estimar saldo a favor o ISR por pagar\n\n**Comandos:**\n• "reiniciar" - Comenzar nueva consulta\n• "ayuda" - Mostrar esta ayuda\n\n**Deducciones soportadas:**\n• Colegiaturas\n• Gastos médicos y hospitalarios\n• Lentes graduados\n• Seguros de gastos médicos\n• Transporte escolar\n• Donativos\n• Intereses hipotecarios\n• Aportaciones voluntarias\n• Gastos funerarios'
+                    `🤝 **AYUDA**\n\nPuedo ayudarte con:\n• Calcular tu ISR anual\n• Validar deducciones fiscales\n• Estimar saldo a favor o ISR por pagar\n${useLLMMode ? '\n✨ **Modo LLM activado**: Habla naturalmente sobre tus finanzas' : ''}\n\n**Comandos:**\n• "reiniciar" - Comenzar nueva consulta\n• "ayuda" - Mostrar esta ayuda\n\n**Deducciones soportadas:**\n• Colegiaturas\n• Gastos médicos y hospitalarios\n• Lentes graduados\n• Seguros de gastos médicos\n• Transporte escolar\n• Donativos\n• Intereses hipotecarios\n• Aportaciones voluntarias\n• Gastos funerarios`
                   )
                 }}
                 className={`p-2 rounded-lg ${
@@ -865,6 +1199,103 @@ Generado por IAtxes
 
       <div className="flex-1 overflow-hidden max-w-5xl w-full mx-auto px-4">
         <div className="h-full flex flex-col py-4">
+          {/* Modal de Configuración */}
+          {showSettings && (
+            <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+              <div className={`${darkMode ? 'bg-gray-800' : 'bg-white'} rounded-2xl shadow-2xl max-w-md w-full p-6`}>
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className={`text-xl font-bold ${darkMode ? 'text-white' : 'text-gray-800'}`}>
+                    ⚙️ Configuración
+                  </h2>
+                  <button
+                    onClick={() => setShowSettings(false)}
+                    className={`p-2 rounded-lg ${darkMode ? 'hover:bg-gray-700 text-gray-400' : 'hover:bg-gray-100 text-gray-600'}`}
+                  >
+                    ✕
+                  </button>
+                </div>
+                
+                <div className="space-y-4">
+                  <div>
+                    <label className={`block text-sm font-medium mb-2 ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
+                      🔑 OpenAI API Key
+                    </label>
+                    <input
+                      type="password"
+                      value={openAIKey}
+                      onChange={(e) => setOpenAIKey(e.target.value)}
+                      placeholder="sk-..."
+                      className={`w-full px-4 py-2 rounded-lg border ${
+                        darkMode 
+                          ? 'bg-gray-700 border-gray-600 text-white placeholder-gray-400' 
+                          : 'bg-white border-gray-300 text-gray-900'
+                      } focus:outline-none focus:ring-2 focus:ring-purple-500`}
+                    />
+                    <p className={`text-xs mt-1 ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
+                      Tu API key se guarda localmente en tu navegador
+                    </p>
+                  </div>
+                  
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className={`font-medium ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
+                        ✨ Modo LLM
+                      </p>
+                      <p className={`text-xs ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
+                        Conversación más natural con IA
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => {
+                        setUseLLMMode(!useLLMMode)
+                        localStorage.setItem('useLLMMode', JSON.stringify(!useLLMMode))
+                      }}
+                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                        useLLMMode ? 'bg-purple-600' : 'bg-gray-300'
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                          useLLMMode ? 'translate-x-6' : 'translate-x-1'
+                        }`}
+                      />
+                    </button>
+                  </div>
+                  
+                  <div className="pt-4 border-t border-gray-200 dark:border-gray-700">
+                    <button
+                      onClick={() => {
+                        if (openAIKey.trim()) {
+                          localStorage.setItem('openaiAPIKey', openAIKey)
+                          if (initializeOpenAI(openAIKey)) {
+                            alert('✅ API Key guardada correctamente')
+                            setShowSettings(false)
+                          } else {
+                            alert('❌ Error al configurar OpenAI. Verifica tu API Key.')
+                          }
+                        } else {
+                          alert('⚠️ Por favor ingresa una API Key válida')
+                        }
+                      }}
+                      className="w-full py-2 px-4 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-lg hover:from-purple-700 hover:to-indigo-700 transition-all font-medium"
+                    >
+                      Guardar Configuración
+                    </button>
+                    
+                    <a
+                      href="https://platform.openai.com/api-keys"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`block text-center text-sm mt-2 ${darkMode ? 'text-purple-400' : 'text-purple-600'} hover:underline`}
+                    >
+                      Obtener API Key de OpenAI →
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+          
           {showHistory && calculationHistory.length > 0 && (
             <div
               className={`mb-4 p-4 rounded-lg ${
